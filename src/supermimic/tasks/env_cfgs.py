@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import os
+
 from typing import cast
 
 import mjlab.envs.mdp as mdp
 import torch
 from mjlab.envs import ManagerBasedRlEnv, ManagerBasedRlEnvCfg
 from mjlab.managers import ObservationGroupCfg, ObservationTermCfg
+from mjlab.managers.event_manager import EventTermCfg
 from mjlab.managers.scene_entity_config import SceneEntityCfg
 from mjlab.tasks.tracking.config.g1.env_cfgs import unitree_g1_flat_tracking_env_cfg
 from mjlab.tasks.tracking.mdp.commands import MotionCommand
@@ -189,6 +192,19 @@ def gencoord_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     for name, term in cfg.events.items()
     if name in {"foot_friction", "base_com", "encoder_bias"}
   }
+
+  # load: add point mass at torso_link, controlled by PAYLOAD_KG (0 = baseline)
+  _payload = float(os.environ.get("PAYLOAD_KG", "0") or 0)
+  if _payload > 0.0:
+    cfg.events["payload"] = EventTermCfg(
+      func=mdp.dr.body_mass,
+      mode="startup",
+      params={
+        "ranges": (_payload, _payload),
+        "operation": "add",
+        "asset_cfg": SceneEntityCfg("robot", body_names=("torso_link",)),
+      },
+    )
 
   cfg.rewards.pop("self_collisions", None)
   cfg.rewards["joint_limit"].weight = -2.0

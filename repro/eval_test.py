@@ -16,7 +16,7 @@ names = (root / 'split' / 'test.txt').read_text().split()
 files = [str(root / 'lafan1_final' / f'{n}.npz') for n in names]
 dev = 'cuda:0'
 cfg = load_env_cfg('SuperMimic-GenCoord-G1', play=False)
-cfg.scene.num_envs = len(files)
+cfg.scene.num_envs = len(files) * 16
 cfg.commands['motion'].motion_file = files
 env = RslRlVecEnvWrapper(ManagerBasedRlEnv(cfg=cfg, device=dev))
 rcfg = SuperMimicRunnerCfg()
