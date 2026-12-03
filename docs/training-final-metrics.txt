@@ -1,0 +1,12 @@
+== combined_base
+                            Mean reward: 23.95
+                    Mean episode length: 305.45
+         Episode_Termination/anchor_pos: 1.7400
+== dr_payload20
+                            Mean reward: 21.30
+                    Mean episode length: 303.61
+         Episode_Termination/anchor_pos: 2.0612
+== e_payload2
+                            Mean reward: 22.48
+                    Mean episode length: 311.21
+         Episode_Termination/anchor_pos: 2.0400
