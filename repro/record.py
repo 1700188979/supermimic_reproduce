@@ -1,3 +1,4 @@
+import os
 import sys, numpy as np, mujoco, imageio.v2 as imageio
 from pathlib import Path
 import torch
@@ -13,11 +14,13 @@ from supermimic.tasks.task_spec import build_actor_obs_td
 
 ckpt = Path(sys.argv[1]); clip = sys.argv[2]
 steps = int(sys.argv[3]) if len(sys.argv) > 3 else 500
-out = Path('/mnt/workspace/out'); out.mkdir(exist_ok=True)
+out = Path('/mnt/workspace/video') / (os.environ.get('VIDEO_TAG') or ckpt.name); out.mkdir(exist_ok=True, parents=True)
 dev = 'cuda:0'
 cfg = load_env_cfg('SuperMimic-GenCoord-G1', play=False)
 cfg.scene.num_envs = 1
-cfg.commands['motion'].motion_file = f'/mnt/workspace/data/lafan1_final/{clip}.npz'
+mf = clip if clip.endswith('.npz') else f'/mnt/workspace/data/LAFAN1/{clip}.npz'
+cfg.commands['motion'].motion_file = mf
+cfg.commands['motion'].sampling_mode = "start"
 env = RslRlVecEnvWrapper(ManagerBasedRlEnv(cfg=cfg, device=dev))
 rcfg = SuperMimicRunnerCfg()
 wm = build_world_model(rcfg, env, dev)
@@ -60,8 +63,8 @@ for t in range(steps):
         ren.update_scene(mjd, camera=cam)
         frames.append(ren.render())
     if bool(dones.any()):
-        print(f'[TERM] t={t}', flush=True)
+        print(f'[TERM] t={t}', flush=True); break
 
-dst = out / f'{clip}.mp4'
+dst = out / f"{(max([int(p.name[:3]) for p in out.glob('*.mp4') if p.name[:3].isdigit()] + [0]) + 1):03d}_pol_{Path(clip).stem}.mp4"
 imageio.mimsave(dst, frames, fps=25)
 print('saved', dst, len(frames), 'frames', flush=True)

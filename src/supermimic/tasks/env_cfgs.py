@@ -195,7 +195,18 @@ def gencoord_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 
   # load: add point mass at torso_link, controlled by PAYLOAD_KG (0 = baseline)
   _payload = float(os.environ.get("PAYLOAD_KG", "0") or 0)
-  if _payload > 0.0:
+  _payload_max = float(os.environ.get("PAYLOAD_MAX", "0") or 0)
+  if _payload_max > 0.0:
+    cfg.events["payload"] = EventTermCfg(
+      func=mdp.dr.body_mass,
+      mode="startup",
+      params={
+        "ranges": (0.0, _payload_max),
+        "operation": "add",
+        "asset_cfg": SceneEntityCfg("robot", body_names=("torso_link",)),
+      },
+    )
+  elif _payload > 0.0:
     cfg.events["payload"] = EventTermCfg(
       func=mdp.dr.body_mass,
       mode="startup",

@@ -13,7 +13,7 @@ from supermimic.tasks.task_spec import build_actor_obs_td
 ckpt = Path(sys.argv[1]); steps = int(sys.argv[2]) if len(sys.argv) > 2 else 3000
 root = Path('/mnt/workspace/data')
 names = (root / 'split' / 'train.txt').read_text().split()
-files = [str(root / 'lafan1_final' / f'{n}.npz') for n in names]
+files = [str(root / 'LAFAN1' / f'{n}.npz') for n in names]
 dev = 'cuda:0'
 cfg = load_env_cfg('SuperMimic-GenCoord-G1', play=False)
 cfg.scene.num_envs = len(files)
