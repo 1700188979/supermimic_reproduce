@@ -37,6 +37,9 @@ rep, sctx, H = wm.representation, wm.sim_context, actor.history_length
 out = env.reset()
 obs = out[0] if isinstance(out, (tuple, list)) else out
 hist, acc, dones_total, reason = None, {}, 0, {}
+ep_ret = torch.zeros(env.num_envs, device=device)
+ep_len = torch.zeros(env.num_envs, device=device)
+R_ep, L_ep = [], []
 print('clips:', names, flush=True)
 for t in range(steps):
     gts, goals = obs['full_state'], obs['goal']
@@ -58,6 +61,13 @@ for t in range(steps):
             acc.setdefault(k, []).append(float(v))
     if bool(dones.any()):
         dones_total += int(dones.sum())
+        ep_ret += rew.reshape(-1)
+        ep_len += 1.0
+        if bool(dones.any()):
+            R_ep.extend(ep_ret[dones].tolist())
+            L_ep.extend(ep_len[dones].tolist())
+            ep_ret[dones] = 0.0
+            ep_len[dones] = 0.0
         tm = env.unwrapped.termination_manager
         for nm in ('anchor_pos', 'anchor_ori', 'motion_end', 'time_out'):
             try:
@@ -66,6 +76,11 @@ for t in range(steps):
             except Exception:
                 pass
         print(f'[TERM] t={t} n={int(dones.sum())} total={dones_total}', flush=True)
+import statistics as _st
+if R_ep:
+    _r = _st.mean(R_ep); _l = _st.mean(L_ep)
+    print(f'episodes={len(R_ep)} mean_return={_r:.2f} mean_len={_l:.1f} '
+          f'normalized={_r/50.0:.3f} (max=5.0*0.02*500)', flush=True)
 print('by reason:', reason, flush=True)
 print(f'\nsteps={steps} envs={len(files)} env-dones total={dones_total}', flush=True)
 for k in sorted(acc):
