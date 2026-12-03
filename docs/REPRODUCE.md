@@ -95,6 +95,16 @@ MUJOCO_GL=egl .venv/bin/python -u repro/eval_test.py $CKPT 500
 
 指标：**终止数 ÷ 环境步数 × 1000**（次/千环境步）；同时看 `by reason` 里的 `anchor_pos / anchor_ori / motion_end / time_out`。
 
+### 归一化回报
+
+脚本另打印一行 `episodes=… mean_return=… mean_len=… normalized=…`，其中
+`normalized = mean(回合回报) / 50`，`50 = 5.0（正权重和） x 0.02（dt） x 500（最大步数）`，
+与项目页官方定义一致（官方 0.856）。
+
+**必须用 `sampling_mode="start"`**（脚本已内置）：从第 0 帧起跑、回合跑满。
+若用 RSI 随机起始帧，平均回合仅约 200 步而分母固定按 10 s 计，归一化回报会被腰斩
+（实测 0.326 vs 0.708），与官方不可比。
+
 ---
 
 ## 4. 实验
