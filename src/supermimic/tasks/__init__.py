@@ -28,3 +28,15 @@ try:
 except ValueError:
   # Already registered
   pass
+
+# --- v1 显式负载条件化（PAYLOAD_OBS=1 生效；未设置或=0 时完全不生效）---
+def _install_payload_obs():
+  import os
+  if os.environ.get("PAYLOAD_OBS", "0") != "1":
+    return
+  import supermimic.runners.supermimic_runner as _r
+  from supermimic.representations_v1_payload import create_representation_v1
+  _r.create_representation = create_representation_v1
+  print("[v1] PAYLOAD_OBS=1: rep_state 追加负载维", flush=True)
+
+_install_payload_obs()
