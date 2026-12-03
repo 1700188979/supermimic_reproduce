@@ -26,6 +26,7 @@ dev = 'cuda:0'
 cfg = load_env_cfg('SuperMimic-GenCoord-G1', play=False)
 cfg.scene.num_envs = int(os.environ.get("EVAL_ENVS", len(files) * 16))
 cfg.commands['motion'].motion_file = files
+cfg.commands['motion'].sampling_mode = 'start'
 env = RslRlVecEnvWrapper(ManagerBasedRlEnv(cfg=cfg, device=dev))
 rcfg = SuperMimicRunnerCfg()
 wm = build_world_model(rcfg, env, dev)
@@ -37,8 +38,8 @@ rep, sctx, H = wm.representation, wm.sim_context, actor.history_length
 out = env.reset()
 obs = out[0] if isinstance(out, (tuple, list)) else out
 hist, acc, dones_total, reason = None, {}, 0, {}
-ep_ret = torch.zeros(env.num_envs, device=device)
-ep_len = torch.zeros(env.num_envs, device=device)
+ep_ret = None
+ep_len = None
 R_ep, L_ep = [], []
 print('clips:', names, flush=True)
 for t in range(steps):
@@ -53,21 +54,25 @@ for t in range(steps):
     with torch.no_grad():
         act = actor(build_actor_obs_td({'motion': extract_actor_goal(goals)}, hist))
     obs, rew, dones, extras = env.step(act)
+    dones = dones.reshape(-1).bool()
+    rew = rew.reshape(-1)
     if bool(dones.any()) and hist is not None and hist.shape[0] > 1:
         hist[dones] = sensor[dones].unsqueeze(1).repeat(1, H, 1)
     log = extras.get('log', {}) if isinstance(extras, dict) else {}
     for k, v in log.items():
         if k.startswith('Metrics/motion'):
             acc.setdefault(k, []).append(float(v))
+    if ep_ret is None:
+        ep_ret = torch.zeros_like(rew.reshape(-1))
+        ep_len = torch.zeros_like(rew.reshape(-1))
+    ep_ret += rew.reshape(-1)
+    ep_len += 1.0
     if bool(dones.any()):
         dones_total += int(dones.sum())
-        ep_ret += rew.reshape(-1)
-        ep_len += 1.0
-        if bool(dones.any()):
-            R_ep.extend(ep_ret[dones].tolist())
-            L_ep.extend(ep_len[dones].tolist())
-            ep_ret[dones] = 0.0
-            ep_len[dones] = 0.0
+        R_ep.extend(ep_ret[dones].tolist())
+        L_ep.extend(ep_len[dones].tolist())
+        ep_ret[dones] = 0.0
+        ep_len[dones] = 0.0
         tm = env.unwrapped.termination_manager
         for nm in ('anchor_pos', 'anchor_ori', 'motion_end', 'time_out'):
             try:
